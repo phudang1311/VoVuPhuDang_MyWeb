@@ -50,14 +50,14 @@
             <?php foreach ($products as $index => $product): ?>
                 <tr>
                     <td><?= $index + 1 ?></td>
-                    <td style="width: 70px;">
+                                       <td style="width: 90px;">
                         <?php if (!empty($product->image)): ?>
-                            <img src="../uploads/<?= htmlspecialchars($product->image) ?>"
-                                 alt="<?= htmlspecialchars($product->name) ?>"
-                                 class="img-thumbnail" style="width: 56px; height: 56px; object-fit: cover;">
+                            <img src="../uploads/products/<?= rawurlencode($product->image) ?>"
+                                 class="img-thumbnail" width="80"
+                                 alt="<?= htmlspecialchars($product->name) ?>">
                         <?php else: ?>
-                            <div class="d-flex align-items-center justify-content-center bg-light border rounded"
-                                 style="width: 56px; height: 56px; font-size: 28px;">🧸</div>
+                            <img src="../assets/images/default-product.jpg"
+                                 class="img-thumbnail" width="80" alt="Hình ảnh mặc định">
                         <?php endif; ?>
                     </td>
                     <td><?= htmlspecialchars($product->sku ?? "") ?></td>

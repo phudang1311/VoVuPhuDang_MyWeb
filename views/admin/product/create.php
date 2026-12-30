@@ -85,14 +85,14 @@
     <hr>
     <h6 class="text-muted">Hình ảnh và mô tả</h6>
     <div class="mb-3">
-        <label class="form-label">Hình ảnh</label>
-        <input type="file" name="image" class="form-control" accept="image/*">
-        <div class="form-text">Chức năng upload hình ảnh sẽ làm ở Câu F.</div>
-    </div>
-    <div class="mb-3">
-        <label class="form-label">Mô tả sản phẩm</label>
-        <textarea name="description" class="form-control" rows="4"
-                  placeholder="Nhập nội dung mô tả..."><?= htmlspecialchars($old["description"] ?? "") ?></textarea>
+        <label class="form-label">Hình ảnh sản phẩm</label>
+        <div class="mb-2">
+            <img id="preview" src="../assets/images/default-product.jpg"
+                 width="200" class="img-thumbnail" alt="Xem trước hình ảnh">
+        </div>
+        <input type="file" name="image" id="image" class="form-control"
+               accept="image/jpeg,image/png,image/webp">
+        <small class="text-muted">Định dạng JPG, PNG, WEBP. Tối đa 200 KB.</small>
     </div>
 
     <div class="row">
@@ -118,3 +118,4 @@
         <a href="index.php?page=product" class="btn btn-secondary">Quay lại</a>
     </div>
 </form>
+<script src="../assets/js/image-preview.js"></script>

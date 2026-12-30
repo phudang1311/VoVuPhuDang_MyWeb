@@ -2,7 +2,7 @@
 require_once __DIR__ . "/../../dao/ProductDAO.php";
 require_once __DIR__ . "/../../dao/CategoryDAO.php";
 require_once __DIR__ . "/../../dao/BrandDAO.php";
-
+require_once __DIR__ . "/../../helpers/upload.php";
 class ProductController
 {
 
@@ -158,7 +158,7 @@ class ProductController
         $this->render("Thêm sản phẩm", "product/create.php", compact("categories", "brands", "error", "old"));
     }
 
-    public function store(): void
+        public function store(): void
     {
         if ($_SERVER["REQUEST_METHOD"] !== "POST") {
             http_response_code(405);
@@ -168,28 +168,38 @@ class ProductController
 
         $old = $this->readInput();
         $error = "";
+        $fileName = null;
+        $folder = dirname(__DIR__, 2) . "/uploads/products";
 
         try {
             $error = $this->validate($old);
             if ($error === "") {
+                // Upload ảnh sau khi dữ liệu đã hợp lệ
+                $fileName = uploadImage($_FILES["image"] ?? ["error" => UPLOAD_ERR_NO_FILE], $folder);
+
                 $product = $this->buildProduct($old);
-                $product->image = null; 
-                $productDAO = new ProductDAO();
-                if ($productDAO->insert($product)) {
+                $product->image = $fileName;
+
+                if ((new ProductDAO())->insert($product)) {
                     header("Location: index.php?page=product&mess=created");
                     exit;
                 }
                 $error = "Thêm sản phẩm không thành công.";
             }
         } catch (PDOException $e) {
-            $error = "Không thể thêm sản phẩm.";
+            $error = "Không thể lưu sản phẩm vào CSDL.";
+        } catch (RuntimeException $e) {
+            $error = $e->getMessage();
         }
 
-       
+        // Thêm thất bại: xóa ảnh vừa upload để không rác thư mục
+        if ($error !== "" && $fileName !== null) {
+            deleteImage($fileName, $folder);
+        }
+
         [$categories, $brands] = $this->loadLookups($error);
         $this->render("Thêm sản phẩm", "product/create.php", compact("categories", "brands", "error", "old"));
     }
-    
   
     private function productToOld(Product $p): array
     {
@@ -232,7 +242,7 @@ class ProductController
         [$categories, $brands] = $this->loadLookups($error);
         $this->render("Cập nhật sản phẩm", "product/edit.php", compact("product", "old", "categories", "brands", "error"));
     }
-    public function update(): void
+        public function update(): void
     {
         if ($_SERVER["REQUEST_METHOD"] !== "POST") {
             http_response_code(405);
@@ -244,6 +254,8 @@ class ProductController
         $old = $this->readInput();
         $error = "";
         $product = null;
+        $newImage = null;
+        $folder = dirname(__DIR__, 2) . "/uploads/products";
 
         try {
             $productDAO = new ProductDAO();
@@ -252,22 +264,35 @@ class ProductController
                 header("Location: index.php?page=product&mess=not_found");
                 exit;
             }
+            $oldImage = $product->image; // Lấy tên ảnh cũ từ CSDL, không lấy từ form
 
-       
             $error = $this->validate($old, $id);
             if ($error === "") {
+                // Chỉ upload khi người dùng có chọn ảnh mới
+                $newImage = uploadImage($_FILES["image"] ?? ["error" => UPLOAD_ERR_NO_FILE], $folder);
+
                 $updated = $this->buildProduct($old);
                 $updated->id = $id;
-                $updated->image = $product->image; 
+                $updated->image = $newImage ?? $oldImage; // Không chọn ảnh mới thì giữ ảnh cũ
 
                 if ($productDAO->update($updated)) {
+                    // Cập nhật CSDL xong mới xóa ảnh cũ
+                    if ($newImage !== null && $oldImage !== null && $oldImage !== $newImage) {
+                        deleteImage($oldImage, $folder);
+                    }
                     header("Location: index.php?page=product&mess=updated");
                     exit;
                 }
                 $error = "Cập nhật sản phẩm không thành công.";
             }
         } catch (PDOException $e) {
-            $error = "Không thể cập nhật sản phẩm.";
+            $error = "Không thể cập nhật dữ liệu.";
+        } catch (RuntimeException $e) {
+            $error = $e->getMessage();
+        }
+
+        if ($error !== "" && $newImage !== null) {
+            deleteImage($newImage, $folder);
         }
 
         if ($product === null) {
@@ -278,7 +303,6 @@ class ProductController
         [$categories, $brands] = $this->loadLookups($error);
         $this->render("Cập nhật sản phẩm", "product/edit.php", compact("product", "old", "categories", "brands", "error"));
     }
-
     
     public function delete(): void
     {
@@ -289,8 +313,12 @@ class ProductController
         }
 
         $id = (int) ($_POST["id"] ?? 0);
+        $folder = dirname(__DIR__, 2) . "/uploads/products";
         try {
-            if ($id > 0 && (new ProductDAO())->delete($id)) {
+            $productDAO = new ProductDAO();
+            $product = $productDAO->getById($id);
+            if ($product !== null && $productDAO->delete($id)) {
+                deleteImage($product->image, $folder); // Xóa CSDL xong mới xóa file ảnh
                 header("Location: index.php?page=product&mess=deleted");
             } else {
                 header("Location: index.php?page=product&mess=delete_failed");

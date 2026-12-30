@@ -83,18 +83,20 @@
 
     <hr>
     <h6 class="text-muted">Hình ảnh và mô tả</h6>
-    <div class="mb-3">
-        <label class="form-label d-block">Hình ảnh hiện tại</label>
-        <?php if (!empty($product->image)): ?>
-            <img src="../uploads/<?= htmlspecialchars($product->image) ?>"
-                 alt="<?= htmlspecialchars($product->name) ?>"
-                 class="img-thumbnail mb-2" style="width: 120px; height: 120px; object-fit: cover;">
-        <?php else: ?>
-            <div class="d-flex align-items-center justify-content-center bg-light border rounded mb-2"
-                 style="width: 120px; height: 120px; font-size: 48px;">🧸</div>
-        <?php endif; ?>
-        <input type="file" name="image" class="form-control" accept="image/*">
-        <div class="form-text">Đổi hình ảnh sẽ làm ở Câu F. Hiện tại ảnh cũ được giữ nguyên.</div>
+      <div class="mb-3">
+        <label class="form-label">Hình ảnh hiện tại</label>
+        <div class="mb-2">
+            <?php if (!empty($product->image)): ?>
+                <img id="preview" src="../uploads/products/<?= rawurlencode($product->image) ?>"
+                     width="150" class="img-thumbnail" alt="<?= htmlspecialchars($product->name) ?>">
+            <?php else: ?>
+                <img id="preview" src="../assets/images/default-product.jpg"
+                     width="150" class="img-thumbnail" alt="Hình ảnh mặc định">
+            <?php endif; ?>
+        </div>
+        <input type="file" name="image" id="image" class="form-control"
+               accept="image/jpeg,image/png,image/webp">
+        <small class="text-muted">Không chọn ảnh mới nếu muốn giữ nguyên ảnh hiện tại.</small>
     </div>
     <div class="mb-3">
         <label class="form-label">Mô tả sản phẩm</label>
@@ -124,3 +126,4 @@
         <a href="index.php?page=product" class="btn btn-secondary">Quay lại</a>
     </div>
 </form>
+<script src="../assets/js/image-preview.js"></script>
